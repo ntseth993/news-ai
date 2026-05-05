@@ -1,61 +1,69 @@
-# TV Studio AI
+# StudioAI — TV Professional's AI Chat App
 
-A full-stack web app where users can chat with AI personas of 6 different TV studio professionals. Uses Replit AI Integrations (OpenAI) — no external API key required.
+## Overview
+A full ChatGPT-like AI web application built for TV studio professionals. Features a beautiful dark UI, real AI responses via OpenAI GPT-5.4, session-based auth, PostgreSQL persistence, and 7 specialized AI personas.
 
 ## Architecture
 
-- **Frontend**: React + Vite on port 5000
-- **Backend**: Express.js API on port 3001
-- **AI**: OpenAI via Replit AI Integrations (gpt-5.4 model, streaming SSE)
+**Frontend**: React + Vite (port 5000)
+**Backend**: Express.js (port 3001, proxied via Vite)
+**Database**: PostgreSQL via Drizzle ORM
+**AI**: OpenAI GPT-5.4 via Replit AI Integrations (streaming)
+**Auth**: Session-based (connect-pg-simple)
 
-## Project Structure
+## Pages
+- `/` — Landing page with AOS scroll animations, hero, features, testimonials
+- `/auth` — Login + Register (two-column layout)
+- `/pricing` — Three-tier pricing (Free $0 / Pro $12 / Studio $39)
+- `/chat` — ChatGPT-like interface with sidebar, conversation history, role switching
 
+## AI Personas (7)
+| Key | Name | Role |
+|-----|------|------|
+| general | StudioAI | General AI Assistant |
+| director | Alex Chen | TV Director |
+| camera_operator | Jamie Rivera | Camera Operator |
+| news_anchor | Morgan Taylor | News Anchor |
+| producer | Sam Williams | Executive Producer |
+| script_writer | Casey O'Brien | Script Writer |
+| sound_engineer | Drew Patel | Sound Engineer |
+
+## Database Schema
+- `users` — id, username, email, password (bcrypt), plan, createdAt
+- `conversations` — id, userId, title, role, createdAt, updatedAt
+- `messages` — id, conversationId, role, content, createdAt
+- `session` — auto-created by connect-pg-simple
+
+## Key Files
 ```
-/client/           React frontend (Vite)
-  index.html
-  src/
-    App.tsx        Main app with role selection and chat state
-    main.tsx       React entry point
-    index.css      Global styles (dark studio theme)
-    types.ts       TypeScript types
-    roles.ts       Role definitions and metadata
-    components/
-      RoleSelector.tsx   Landing page with 6 role cards
-      ChatWindow.tsx     Chat interface with suggestions
-      MessageBubble.tsx  Individual message rendering
-
-/server/
-  index.ts         Express app setup (port 3001)
-  routes.ts        /api/chat (streaming SSE) + /api/roles
-
-package.json       Scripts + dependencies
-vite.config.ts     Vite config (port 5000, proxy /api → 3001)
-tsconfig.json      TypeScript config
-```
-
-## TV Studio Roles
-
-| Role | Persona | Color |
-|------|---------|-------|
-| Director | Alex Chen | Red |
-| Camera Operator | Jamie Rivera | Blue |
-| News Anchor | Morgan Taylor | Amber |
-| Executive Producer | Sam Williams | Teal |
-| Script Writer | Casey O'Brien | Purple |
-| Sound Engineer | Drew Patel | Orange |
-
-## Running
-
-```bash
-npm run dev   # Starts both Express (3001) and Vite (5000)
+shared/schema.ts          — Drizzle schema + Zod types
+server/index.ts           — Express app setup + sessions
+server/db.ts              — Drizzle DB connection
+server/storage.ts         — DB operations (users, conversations, messages)
+server/routes.ts          — Auth + chat + conversation API routes
+server/roles.ts           — 7 AI persona prompts + metadata
+client/src/App.tsx        — React Router with ProtectedRoute
+client/src/pages/         — LandingPage, AuthPage, PricingPage, ChatPage
+client/src/components/    — ChatSidebar, ChatArea, MessageBubble, RolePickerModal
+client/src/hooks/useAuth.ts — Auth hook with React Query
+client/src/lib/queryClient.ts — QueryClient + apiRequest helper
+client/src/index.css      — Full dark theme with CSS vars, prose, animations
 ```
 
 ## Environment Variables
+- `DATABASE_URL` — PostgreSQL connection string (auto-set by Replit DB)
+- `AI_INTEGRATIONS_OPENAI_API_KEY` — OpenAI key (auto-set by Replit AI Integration)
+- `AI_INTEGRATIONS_OPENAI_BASE_URL` — OpenAI base URL (auto-set)
+- `SESSION_SECRET` — Session signing secret (optional, has fallback)
 
-- `AI_INTEGRATIONS_OPENAI_API_KEY` — Set automatically by Replit AI Integrations
-- `AI_INTEGRATIONS_OPENAI_BASE_URL` — Set automatically by Replit AI Integrations
+## Scripts
+```bash
+npm run dev       # Start both server + vite concurrently
+npm run db:push   # Push schema changes to PostgreSQL
+```
 
-## API Endpoints
+## Chat Streaming
+The `/api/chat` endpoint uses Server-Sent Events (SSE) for real-time streaming. The frontend reads the stream and updates the message in place as tokens arrive.
 
-- `POST /api/chat` — Streaming SSE chat with a role. Body: `{ role, messages[] }`
-- `GET /api/roles` — Returns all role display names
+## Payments
+The pricing page is UI-only. `/api/upgrade` endpoint is a placeholder ready for Stripe integration (requires paid Replit plan for Stripe connector).

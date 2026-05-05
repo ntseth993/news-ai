@@ -1,0 +1,116 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import type { Conversation } from "@/pages/ChatPage";
+import { ROLE_META } from "@/pages/ChatPage";
+import type { AuthUser } from "@/hooks/useAuth";
+
+interface Props {
+  open: boolean;
+  conversations: Conversation[];
+  currentId: number | null;
+  user: AuthUser;
+  onNew: () => void;
+  onSelect: (c: Conversation) => void;
+  onDelete: (id: number) => void;
+  onToggle: () => void;
+  onLogout: () => void;
+}
+
+export default function ChatSidebar({ open, conversations, currentId, user, onNew, onSelect, onDelete, onToggle, onLogout }: Props) {
+  const [hovered, setHovered] = useState<number | null>(null);
+
+  if (!open) return null;
+
+  return (
+    <div style={{ width: 260, flexShrink: 0, display: "flex", flexDirection: "column", background: "var(--bg2)", borderRight: "1px solid var(--border)", height: "100%", transition: "width 0.2s" }}>
+      {/* Header */}
+      <div style={{ padding: "16px 14px", borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <Link to="/" style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 800, fontSize: 16, letterSpacing: "-0.3px" }}>
+          <span style={{ fontSize: 20 }}>🎬</span>
+          <span className="gradient-text">StudioAI</span>
+        </Link>
+        <button onClick={onToggle} style={{ color: "var(--text3)", padding: 6, borderRadius: 6, transition: "background 0.2s" }}
+          onMouseEnter={e => (e.currentTarget.style.background = "var(--bg3)")}
+          onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+
+      {/* New Chat */}
+      <div style={{ padding: "12px 10px 8px" }}>
+        <button onClick={onNew}
+          style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 10, background: "var(--primary)", color: "white", fontWeight: 600, fontSize: 14, transition: "opacity 0.2s" }}
+          onMouseEnter={e => (e.currentTarget.style.opacity = "0.85")}
+          onMouseLeave={e => (e.currentTarget.style.opacity = "1")}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          New Conversation
+        </button>
+      </div>
+
+      {/* Conversations */}
+      <div style={{ flex: 1, overflowY: "auto", padding: "4px 10px" }}>
+        {conversations.length === 0 ? (
+          <div style={{ textAlign: "center", color: "var(--text3)", fontSize: 13, padding: "40px 16px" }}>
+            No conversations yet.<br />Start a new chat!
+          </div>
+        ) : (
+          <>
+            <div style={{ fontSize: 11, fontWeight: 600, color: "var(--text3)", letterSpacing: 1, textTransform: "uppercase", padding: "8px 6px 4px" }}>Recent</div>
+            {conversations.map(conv => {
+              const meta = ROLE_META[conv.role] || ROLE_META.general;
+              const isActive = conv.id === currentId;
+              return (
+                <div key={conv.id} style={{ position: "relative" }}
+                  onMouseEnter={() => setHovered(conv.id)}
+                  onMouseLeave={() => setHovered(null)}>
+                  <button onClick={() => onSelect(conv)}
+                    style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "9px 10px", borderRadius: 9, textAlign: "left", background: isActive ? "var(--bg4)" : "transparent", border: isActive ? "1px solid var(--border2)" : "1px solid transparent", transition: "all 0.15s", cursor: "pointer" }}
+                    onMouseEnter={e => { if (!isActive) e.currentTarget.style.background = "var(--bg3)"; }}
+                    onMouseLeave={e => { if (!isActive) (e.currentTarget.style.background = "transparent"); }}>
+                    <span style={{ fontSize: 16, flexShrink: 0 }}>{meta.emoji}</span>
+                    <span style={{ fontSize: 13, color: isActive ? "var(--text)" : "var(--text2)", fontWeight: isActive ? 600 : 400, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>
+                      {conv.title}
+                    </span>
+                  </button>
+                  {hovered === conv.id && (
+                    <button onClick={() => onDelete(conv.id)}
+                      style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", background: "var(--bg4)", border: "1px solid var(--border2)", borderRadius: 6, padding: "4px 6px", color: "var(--text3)", fontSize: 11, transition: "all 0.2s" }}
+                      onMouseEnter={e => { (e.currentTarget.style.color = "#ef4444"); (e.currentTarget.style.borderColor = "rgba(239,68,68,0.4)"); }}
+                      onMouseLeave={e => { (e.currentTarget.style.color = "var(--text3)"); (e.currentTarget.style.borderColor = "var(--border2)"); }}>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </>
+        )}
+      </div>
+
+      {/* User footer */}
+      <div style={{ padding: "12px 10px", borderTop: "1px solid var(--border)" }}>
+        <Link to="/pricing" style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", borderRadius: 8, marginBottom: 4, color: "var(--text2)", fontSize: 13, transition: "background 0.2s" }}
+          onMouseEnter={e => (e.currentTarget.style.background = "var(--bg3)")}
+          onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Upgrade Plan
+          <span style={{ marginLeft: "auto", fontSize: 10, background: "var(--primary)", color: "white", padding: "2px 6px", borderRadius: 4, fontWeight: 700 }}>{user.plan?.toUpperCase()}</span>
+        </Link>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 10px", borderRadius: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <div style={{ width: 28, height: 28, borderRadius: "50%", background: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, color: "white" }}>
+              {user.username?.[0]?.toUpperCase()}
+            </div>
+            <span style={{ fontSize: 13, fontWeight: 500, color: "var(--text2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 100 }}>{user.username}</span>
+          </div>
+          <button onClick={onLogout} title="Log out"
+            style={{ color: "var(--text3)", padding: 6, borderRadius: 6, transition: "color 0.2s" }}
+            onMouseEnter={e => (e.currentTarget.style.color = "#ef4444")}
+            onMouseLeave={e => (e.currentTarget.style.color = "var(--text3)")}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
