@@ -36,6 +36,7 @@
     "drizzle-zod": "^0.8.3",
     "express": "^5.2.1",
     "express-session": "^1.19.0",
+    "lucide-react": "^1.14.0",
     "openai": "^6.36.0",
     "p-limit": "^7.3.0",
     "p-retry": "^7.1.1",

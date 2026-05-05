@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { Conversation } from "@/pages/ChatPage";
-import { ROLE_META } from "@/pages/ChatPage";
+import { ROLE_META, RoleIcon } from "@/pages/ChatPage";
 import type { AuthUser } from "@/hooks/useAuth";
 
 interface Props {
@@ -22,12 +22,14 @@ export default function ChatSidebar({ open, conversations, currentId, user, onNe
   if (!open) return null;
 
   return (
-    <div style={{ width: 260, flexShrink: 0, display: "flex", flexDirection: "column", background: "var(--bg2)", borderRight: "1px solid var(--border)", height: "100%", transition: "width 0.2s" }}>
+    <div style={{ width: 260, flexShrink: 0, display: "flex", flexDirection: "column", background: "var(--bg2)", borderRight: "1px solid var(--border)", height: "100%" }}>
       {/* Header */}
       <div style={{ padding: "16px 14px", borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <Link to="/" style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 800, fontSize: 16, letterSpacing: "-0.3px" }}>
-          <span style={{ fontSize: 20 }}>🎬</span>
-          <span className="gradient-text">StudioAI</span>
+        <Link to="/" style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 800, fontSize: 17, letterSpacing: "-0.3px" }}>
+          <div style={{ width: 28, height: 28, borderRadius: 8, background: "linear-gradient(135deg, #7c5cfc, #22d3ee)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5"><path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z"/></svg>
+          </div>
+          <span className="gradient-text">Seth AI</span>
         </Link>
         <button onClick={onToggle} style={{ color: "var(--text3)", padding: 6, borderRadius: 6, transition: "background 0.2s" }}
           onMouseEnter={e => (e.currentTarget.style.background = "var(--bg3)")}
@@ -42,17 +44,15 @@ export default function ChatSidebar({ open, conversations, currentId, user, onNe
           style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 10, background: "var(--primary)", color: "white", fontWeight: 600, fontSize: 14, transition: "opacity 0.2s" }}
           onMouseEnter={e => (e.currentTarget.style.opacity = "0.85")}
           onMouseLeave={e => (e.currentTarget.style.opacity = "1")}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          New Conversation
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          New Chat
         </button>
       </div>
 
       {/* Conversations */}
       <div style={{ flex: 1, overflowY: "auto", padding: "4px 10px" }}>
         {conversations.length === 0 ? (
-          <div style={{ textAlign: "center", color: "var(--text3)", fontSize: 13, padding: "40px 16px" }}>
-            No conversations yet.<br />Start a new chat!
-          </div>
+          <div style={{ textAlign: "center", color: "var(--text3)", fontSize: 13, padding: "40px 16px" }}>No conversations yet.<br />Start your first chat!</div>
         ) : (
           <>
             <div style={{ fontSize: 11, fontWeight: 600, color: "var(--text3)", letterSpacing: 1, textTransform: "uppercase", padding: "8px 6px 4px" }}>Recent</div>
@@ -64,17 +64,17 @@ export default function ChatSidebar({ open, conversations, currentId, user, onNe
                   onMouseEnter={() => setHovered(conv.id)}
                   onMouseLeave={() => setHovered(null)}>
                   <button onClick={() => onSelect(conv)}
-                    style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "9px 10px", borderRadius: 9, textAlign: "left", background: isActive ? "var(--bg4)" : "transparent", border: isActive ? "1px solid var(--border2)" : "1px solid transparent", transition: "all 0.15s", cursor: "pointer" }}
+                    style={{ width: "100%", display: "flex", alignItems: "center", gap: 9, padding: "8px 10px", borderRadius: 9, textAlign: "left", background: isActive ? "var(--bg4)" : "transparent", border: isActive ? "1px solid var(--border2)" : "1px solid transparent", transition: "all 0.15s", cursor: "pointer" }}
                     onMouseEnter={e => { if (!isActive) e.currentTarget.style.background = "var(--bg3)"; }}
-                    onMouseLeave={e => { if (!isActive) (e.currentTarget.style.background = "transparent"); }}>
-                    <span style={{ fontSize: 16, flexShrink: 0 }}>{meta.emoji}</span>
+                    onMouseLeave={e => { if (!isActive) e.currentTarget.style.background = "transparent"; }}>
+                    <RoleIcon icon={meta.icon} color={meta.color} size={13} />
                     <span style={{ fontSize: 13, color: isActive ? "var(--text)" : "var(--text2)", fontWeight: isActive ? 600 : 400, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>
                       {conv.title}
                     </span>
                   </button>
                   {hovered === conv.id && (
                     <button onClick={() => onDelete(conv.id)}
-                      style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", background: "var(--bg4)", border: "1px solid var(--border2)", borderRadius: 6, padding: "4px 6px", color: "var(--text3)", fontSize: 11, transition: "all 0.2s" }}
+                      style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", background: "var(--bg4)", border: "1px solid var(--border2)", borderRadius: 6, padding: "4px 6px", color: "var(--text3)", transition: "all 0.2s" }}
                       onMouseEnter={e => { (e.currentTarget.style.color = "#ef4444"); (e.currentTarget.style.borderColor = "rgba(239,68,68,0.4)"); }}
                       onMouseLeave={e => { (e.currentTarget.style.color = "var(--text3)"); (e.currentTarget.style.borderColor = "var(--border2)"); }}>
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
@@ -96,9 +96,9 @@ export default function ChatSidebar({ open, conversations, currentId, user, onNe
           Upgrade Plan
           <span style={{ marginLeft: "auto", fontSize: 10, background: "var(--primary)", color: "white", padding: "2px 6px", borderRadius: 4, fontWeight: 700 }}>{user.plan?.toUpperCase()}</span>
         </Link>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 10px", borderRadius: 8 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 10px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <div style={{ width: 28, height: 28, borderRadius: "50%", background: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, color: "white" }}>
+            <div style={{ width: 28, height: 28, borderRadius: "50%", background: "linear-gradient(135deg,#7c5cfc,#22d3ee)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, color: "white" }}>
               {user.username?.[0]?.toUpperCase()}
             </div>
             <span style={{ fontSize: 13, fontWeight: 500, color: "var(--text2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 100 }}>{user.username}</span>

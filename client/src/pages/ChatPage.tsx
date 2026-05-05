@@ -9,17 +9,15 @@ import RolePickerModal from "@/components/RolePickerModal";
 export interface Message { role: "user" | "assistant"; content: string; id?: number; }
 export interface Conversation { id: number; title: string; role: string; updatedAt: string; }
 
-const ROLE_META: Record<string, { name: string; emoji: string; color: string }> = {
-  general: { name: "StudioAI", emoji: "🤖", color: "#7c5cfc" },
-  director: { name: "Alex Chen", emoji: "🎬", color: "#e63946" },
-  camera_operator: { name: "Jamie Rivera", emoji: "📷", color: "#4cc9f0" },
-  news_anchor: { name: "Morgan Taylor", emoji: "🎙️", color: "#f4a261" },
-  producer: { name: "Sam Williams", emoji: "📋", color: "#06d6a0" },
-  script_writer: { name: "Casey O'Brien", emoji: "✍️", color: "#7b5ea7" },
-  sound_engineer: { name: "Drew Patel", emoji: "🎚️", color: "#fb8500" },
+export const ROLE_META: Record<string, { name: string; title: string; color: string; icon: string }> = {
+  general: { name: "Seth", title: "General Assistant", color: "#7c5cfc", icon: "sparkles" },
+  writer: { name: "Aria", title: "Creative Writer", color: "#ec4899", icon: "pencil" },
+  coder: { name: "Dev", title: "Code Expert", color: "#22d3ee", icon: "code" },
+  business: { name: "Morgan", title: "Business Advisor", color: "#10b981", icon: "briefcase" },
+  researcher: { name: "Dr. Nova", title: "Research Analyst", color: "#f59e0b", icon: "search" },
+  language: { name: "Lena", title: "Language Coach", color: "#f97316", icon: "globe" },
+  math: { name: "Axiom", title: "Math Tutor", color: "#6366f1", icon: "calculator" },
 };
-
-export { ROLE_META };
 
 export default function ChatPage() {
   const { id } = useParams<{ id?: string }>();
@@ -39,7 +37,6 @@ export default function ChatPage() {
     queryFn: () => fetch("/api/conversations", { credentials: "include" }).then(r => r.json()),
   });
 
-  // Load messages when conversation changes
   useEffect(() => {
     if (currentConvId) {
       fetch(`/api/conversations/${currentConvId}/messages`, { credentials: "include" })
@@ -75,13 +72,10 @@ export default function ChatPage() {
 
   const handleSend = useCallback(async (text: string) => {
     if (!text.trim() || isStreaming) return;
-
     const userMsg: Message = { role: "user", content: text };
     setMessages(prev => [...prev, userMsg]);
     setIsStreaming(true);
-
-    const assistantMsg: Message = { role: "assistant", content: "" };
-    setMessages(prev => [...prev, assistantMsg]);
+    setMessages(prev => [...prev, { role: "assistant", content: "" }]);
 
     try {
       const res = await fetch("/api/chat", {
@@ -104,7 +98,6 @@ export default function ChatPage() {
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split("\n");
         buffer = lines.pop() || "";
-
         for (const line of lines) {
           if (!line.startsWith("data: ")) continue;
           try {
@@ -143,7 +136,6 @@ export default function ChatPage() {
 
   return (
     <div style={{ display: "flex", height: "100vh", background: "var(--bg)", overflow: "hidden" }}>
-      {/* Sidebar */}
       <ChatSidebar
         open={sidebarOpen}
         conversations={conversations}
@@ -156,31 +148,33 @@ export default function ChatPage() {
         onLogout={() => logoutMutation.mutate()}
       />
 
-      {/* Main */}
       <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
         {/* Top bar */}
         <div style={{ height: 60, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 24px", borderBottom: "1px solid var(--border)", flexShrink: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             {!sidebarOpen && (
-              <button onClick={() => setSidebarOpen(true)} style={{ color: "var(--text2)", padding: 8, borderRadius: 8, transition: "background 0.2s" }} onMouseEnter={e => (e.currentTarget.style.background = "var(--bg3)")} onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+              <button onClick={() => setSidebarOpen(true)} style={{ color: "var(--text2)", padding: 8, borderRadius: 8, transition: "background 0.2s" }}
+                onMouseEnter={e => (e.currentTarget.style.background = "var(--bg3)")}
+                onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
               </button>
             )}
             <button onClick={() => setShowRolePicker(true)}
-              style={{ display: "flex", alignItems: "center", gap: 10, background: "var(--bg3)", border: "1px solid var(--border2)", borderRadius: 10, padding: "7px 14px", transition: "all 0.2s", cursor: "pointer" }}
+              style={{ display: "flex", alignItems: "center", gap: 10, background: "var(--bg3)", border: `1px solid var(--border2)`, borderRadius: 10, padding: "7px 14px", transition: "all 0.2s", cursor: "pointer" }}
               onMouseEnter={e => { (e.currentTarget.style.borderColor) = roleMeta.color; }}
               onMouseLeave={e => { (e.currentTarget.style.borderColor) = "var(--border2)"; }}>
-              <span style={{ fontSize: 18 }}>{roleMeta.emoji}</span>
+              <RoleIcon icon={roleMeta.icon} color={roleMeta.color} size={18} />
               <div>
-                <div style={{ fontSize: 12, color: "var(--text3)", lineHeight: 1 }}>Talking to</div>
+                <div style={{ fontSize: 11, color: "var(--text3)", lineHeight: 1 }}>Talking to</div>
                 <div style={{ fontSize: 14, fontWeight: 600, color: roleMeta.color, lineHeight: 1.4 }}>{roleMeta.name}</div>
               </div>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color: "var(--text3)", marginLeft: 4 }}><polyline points="6 9 12 15 18 9"/></svg>
             </button>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#ef4444", fontWeight: 600 }}>
-            <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#ef4444", animation: "pulse 1.5s ease-in-out infinite", boxShadow: "0 0 6px #ef4444" }} />
-            ON AIR
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <div style={{ width: 28, height: 28, borderRadius: "50%", background: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, color: "white" }}>
+              {user?.username?.[0]?.toUpperCase()}
+            </div>
           </div>
         </div>
 
@@ -204,4 +198,19 @@ export default function ChatPage() {
       )}
     </div>
   );
+}
+
+export function RoleIcon({ icon, color, size = 20 }: { icon: string; color: string; size?: number }) {
+  const s = { width: size, height: size, color };
+  const w = 2;
+  switch (icon) {
+    case "sparkles": return <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w}><path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z"/><path d="M19 15l.75 2.25L22 18l-2.25.75L19 21l-.75-2.25L16 18l2.25-.75L19 15z"/><path d="M5 3l.5 1.5L7 5l-1.5.5L5 7l-.5-1.5L3 5l1.5-.5L5 3z"/></svg>;
+    case "pencil": return <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w}><path d="M17 3a2.828 2.828 0 114 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>;
+    case "code": return <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w}><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>;
+    case "briefcase": return <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w}><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/><line x1="12" y1="12" x2="12" y2="12"/></svg>;
+    case "search": return <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w}><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>;
+    case "globe": return <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w}><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>;
+    case "calculator": return <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w}><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8" y2="10"/><line x1="12" y1="10" x2="12" y2="10"/><line x1="16" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="8" y2="14"/><line x1="12" y1="14" x2="12" y2="14"/><line x1="16" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="16" y2="18"/></svg>;
+    default: return <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w}><circle cx="12" cy="12" r="10"/></svg>;
+  }
 }

@@ -1,10 +1,11 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { Message } from "@/pages/ChatPage";
+import { RoleIcon } from "@/pages/ChatPage";
 
 interface Props {
   message: Message;
-  roleMeta: { name: string; emoji: string; color: string };
+  roleMeta: { name: string; title: string; color: string; icon: string };
   isLast: boolean;
   isStreaming: boolean;
 }
@@ -25,11 +26,11 @@ export default function MessageBubble({ message, roleMeta, isLast, isStreaming }
 
   return (
     <div style={{ display: "flex", gap: 14, marginBottom: 24, animation: "fadeUp 0.25s ease both" }}>
-      <div style={{ width: 36, height: 36, borderRadius: 10, background: `${roleMeta.color}18`, border: `1.5px solid ${roleMeta.color}40`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, flexShrink: 0, marginTop: 2 }}>
-        {roleMeta.emoji}
+      <div style={{ width: 34, height: 34, borderRadius: 10, background: `${roleMeta.color}15`, border: `1.5px solid ${roleMeta.color}40`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: 2 }}>
+        <RoleIcon icon={roleMeta.icon} color={roleMeta.color} size={16} />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: roleMeta.color, letterSpacing: 0.5, textTransform: "uppercase", marginBottom: 6 }}>
+        <div style={{ fontSize: 11, fontWeight: 700, color: roleMeta.color, letterSpacing: 0.5, textTransform: "uppercase", marginBottom: 6 }}>
           {roleMeta.name}
         </div>
         <div className="prose" style={{ fontSize: 15 }}>
