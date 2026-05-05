@@ -152,14 +152,14 @@ export default function LandingPage() {
           </div>
 
           {/* Right — hero image + floating card */}
-          <div style={{ position: "relative" }} data-aos data-aos-delay="200">
-            <div style={{ borderRadius: 24, overflow: "hidden", border: "1px solid var(--border)", boxShadow: "0 40px 80px rgba(0,0,0,0.5)" }}>
+          <div style={{ position: "relative", animation: "fadeUp 0.7s ease 0.3s both" }}>
+            <div style={{ borderRadius: 24, overflow: "hidden", border: "1px solid var(--border)", boxShadow: "0 40px 80px rgba(0,0,0,0.5)", minHeight: 400, background: "var(--bg3)" }}>
               <img
-                src="https://images.unsplash.com/photo-1686191128892-3b37add4c844?w=700&h=500&fit=crop"
-                alt="AI Interface"
-                style={{ width: "100%", display: "block", objectFit: "cover" }}
+                src="https://images.unsplash.com/photo-1620712943543-bcc4688e7485?w=700&h=500&fit=crop&q=80"
+                alt="AI Technology"
+                style={{ width: "100%", height: 400, display: "block", objectFit: "cover" }}
               />
-              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(13,13,18,0.7) 0%, transparent 50%)" }} />
+              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(13,13,18,0.65) 0%, transparent 55%)" }} />
             </div>
             {/* Floating chat bubble */}
             <div style={{ position: "absolute", bottom: -20, left: -24, background: "var(--bg2)", border: "1px solid var(--border2)", borderRadius: 16, padding: "14px 18px", maxWidth: 280, boxShadow: "0 20px 40px rgba(0,0,0,0.4)", animation: "float 6s ease-in-out infinite" }}>

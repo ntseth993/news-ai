@@ -5,6 +5,13 @@ import ConnectPgSimple from "connect-pg-simple";
 import { pool } from "./db.js";
 import { apiRouter } from "./routes.js";
 
+process.on("uncaughtException", (err) => {
+  console.error("Uncaught Exception:", err);
+});
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled Rejection:", reason);
+});
+
 const app = express();
 const PORT = 3001;
 const PgSession = ConnectPgSimple(session);
@@ -15,7 +22,7 @@ app.use(express.json({ limit: "10mb" }));
 app.use(
   session({
     store: new PgSession({ pool, createTableIfMissing: true }),
-    secret: process.env.SESSION_SECRET || "studio-ai-secret-key-2024",
+    secret: process.env.SESSION_SECRET || "seth-ai-secret-key-2024",
     resave: false,
     saveUninitialized: false,
     cookie: {
@@ -28,6 +35,6 @@ app.use(
 
 app.use("/api", apiRouter);
 
-app.listen(PORT, "localhost", () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+app.listen(PORT, "127.0.0.1", () => {
+  console.log(`Server running on http://127.0.0.1:${PORT}`);
 });

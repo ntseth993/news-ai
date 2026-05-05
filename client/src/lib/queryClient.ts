@@ -10,15 +10,20 @@ export const queryClient = new QueryClient({
 });
 
 export async function apiRequest(method: string, path: string, body?: unknown) {
-  const res = await fetch(path, {
-    method,
-    headers: body ? { "Content-Type": "application/json" } : {},
-    body: body ? JSON.stringify(body) : undefined,
-    credentials: "include",
-  });
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method,
+      headers: body ? { "Content-Type": "application/json" } : {},
+      body: body ? JSON.stringify(body) : undefined,
+      credentials: "include",
+    });
+  } catch {
+    throw new Error("Cannot reach the server. Please try again in a moment.");
+  }
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: "Request failed" }));
-    throw new Error(err.error || "Request failed");
+    const err = await res.json().catch(() => ({ error: `Server error (${res.status}). Please try again.` }));
+    throw new Error(err.error || `Server error (${res.status})`);
   }
   return res.json();
 }
