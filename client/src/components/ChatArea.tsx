@@ -149,7 +149,7 @@ export default function ChatArea({ messages, isStreaming, roleMeta, onSend, isEm
       {/* Input */}
       <div style={{ padding: "16px 20px 20px", flexShrink: 0 }}>
         <div style={{ maxWidth: 760, margin: "0 auto" }}>
-          <div style={{ background: "var(--bg3)", border: `1.5px solid ${isStreaming ? roleMeta.color + "60" : "var(--border2)"}`, borderRadius: 16, overflow: "hidden", transition: "border-color 0.3s", boxShadow: "0 4px 20px rgba(0,0,0,0.25)" }}>
+          <div style={{ background: "var(--bg3)", border: `1.5px solid ${isStreaming ? roleMeta.color + "60" : "var(--border2)"}`, borderRadius: 16, transition: "border-color 0.3s", boxShadow: "0 4px 20px rgba(0,0,0,0.25)" }}>
 
             {/* Attachments preview */}
             {attachments.length > 0 && (
