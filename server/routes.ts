@@ -69,7 +69,7 @@ apiRouter.get("/user", async (req: Request, res: Response) => {
 
 apiRouter.get("/conversations", async (req: Request, res: Response) => {
   const userId = (req.session as any)?.userId;
-  if (!userId) return res.status(401).json({ error: "Not authenticated" });
+  if (!userId) return res.json([]);
   const convs = await storage.getConversations(userId);
   res.json(convs);
 });
@@ -107,15 +107,79 @@ interface ChatAttachment {
   mimeType: string;
 }
 
+type ContentPart =
+  | { type: "text"; text: string }
+  | { type: "image_url"; image_url: { url: string } };
+
+function buildUserContent(message: string, attachments?: ChatAttachment[]): string | ContentPart[] {
+  if (!attachments || attachments.length === 0) return message;
+
+  const parts: ContentPart[] = [];
+  if (message?.trim()) parts.push({ type: "text", text: message });
+
+  for (const att of attachments) {
+    if (att.type === "image") {
+      parts.push({ type: "image_url", image_url: { url: `data:${att.mimeType};base64,${att.data}` } });
+    } else {
+      try {
+        const decoded = Buffer.from(att.data, "base64").toString("utf-8");
+        const truncated = decoded.length > 50000 ? decoded.slice(0, 50000) + "\n...[truncated]" : decoded;
+        parts.push({ type: "text", text: `\n\n--- File: ${att.name} ---\n${truncated}\n--- End of file ---` });
+      } catch {
+        parts.push({ type: "text", text: `[Unable to read file: ${att.name}]` });
+      }
+    }
+  }
+
+  if (!message?.trim()) parts.unshift({ type: "text", text: "Please analyze the attached content." });
+  return parts;
+}
+
 apiRouter.post("/chat", async (req: Request, res: Response) => {
   const userId = (req.session as any)?.userId;
-  if (!userId) return res.status(401).json({ error: "Not authenticated" });
+  const { conversationId, message, role = "general", attachments, chatHistory: guestHistory } = req.body;
 
-  const { conversationId, message, role = "general", attachments } = req.body;
   if (!message?.trim() && (!attachments || attachments.length === 0)) {
     return res.status(400).json({ error: "Message or attachment required" });
   }
 
+  const systemPrompt = ROLE_PROMPTS[role] || ROLE_PROMPTS.general;
+  const userContent = buildUserContent(message, attachments);
+
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+
+  // ── Guest mode (no session) ─────────────────────────────────────────────
+  if (!userId) {
+    const chatHistory = (guestHistory || []) as { role: "user" | "assistant"; content: string }[];
+    res.write(`data: ${JSON.stringify({ conversationId: null })}\n\n`);
+    try {
+      const stream = await openai.chat.completions.create({
+        model: "gpt-5.4",
+        messages: [
+          { role: "system", content: systemPrompt },
+          ...chatHistory,
+          { role: "user", content: userContent as any },
+        ],
+        stream: true,
+        max_completion_tokens: 8192,
+      });
+      for await (const chunk of stream) {
+        const content = chunk.choices[0]?.delta?.content || "";
+        if (content) res.write(`data: ${JSON.stringify({ content })}\n\n`);
+      }
+      res.write(`data: ${JSON.stringify({ done: true, conversationId: null })}\n\n`);
+      res.end();
+    } catch (err) {
+      console.error(err);
+      res.write(`data: ${JSON.stringify({ error: "AI error" })}\n\n`);
+      res.end();
+    }
+    return;
+  }
+
+  // ── Logged-in mode ──────────────────────────────────────────────────────
   let convId = conversationId;
   if (!convId) {
     const title = (message || "File upload").slice(0, 60) + ((message?.length || 0) > 60 ? "..." : "");
@@ -134,60 +198,9 @@ apiRouter.post("/chat", async (req: Request, res: Response) => {
     content: m.content,
   }));
 
-  const systemPrompt = ROLE_PROMPTS[role] || ROLE_PROMPTS.general;
-
-  res.setHeader("Content-Type", "text/event-stream");
-  res.setHeader("Cache-Control", "no-cache");
-  res.setHeader("Connection", "keep-alive");
   res.write(`data: ${JSON.stringify({ conversationId: convId })}\n\n`);
 
   try {
-    // Build user message content — support vision and file attachments
-    type ContentPart =
-      | { type: "text"; text: string }
-      | { type: "image_url"; image_url: { url: string } };
-
-    let userContent: string | ContentPart[];
-
-    if (attachments && attachments.length > 0) {
-      const parts: ContentPart[] = [];
-
-      // Add text part if provided
-      if (message?.trim()) {
-        parts.push({ type: "text", text: message });
-      }
-
-      for (const att of attachments as ChatAttachment[]) {
-        if (att.type === "image") {
-          parts.push({
-            type: "image_url",
-            image_url: { url: `data:${att.mimeType};base64,${att.data}` },
-          });
-        } else {
-          // For text-based files, decode and include as text
-          try {
-            const decoded = Buffer.from(att.data, "base64").toString("utf-8");
-            const truncated = decoded.length > 50000 ? decoded.slice(0, 50000) + "\n...[truncated]" : decoded;
-            parts.push({
-              type: "text",
-              text: `\n\n--- File: ${att.name} ---\n${truncated}\n--- End of file ---`,
-            });
-          } catch {
-            parts.push({ type: "text", text: `[Unable to read file: ${att.name}]` });
-          }
-        }
-      }
-
-      // If only images with no text, add a default prompt
-      if (!message?.trim()) {
-        parts.unshift({ type: "text", text: "Please analyze the attached content." });
-      }
-
-      userContent = parts;
-    } else {
-      userContent = message;
-    }
-
     const stream = await openai.chat.completions.create({
       model: "gpt-5.4",
       messages: [
@@ -298,7 +311,6 @@ apiRouter.post("/upgrade", async (req: Request, res: Response) => {
   try {
     await storage.updateUserPlan(userId, plan);
     const user = await storage.getUserById(userId);
-    // Update session so /api/user returns new plan immediately
     (req.session as any).plan = plan;
     res.json({ ok: true, plan, user: { id: user!.id, username: user!.username, email: user!.email, plan: user!.plan } });
   } catch (err) {

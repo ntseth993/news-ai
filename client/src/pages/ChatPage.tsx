@@ -29,7 +29,7 @@ export const ROLE_META: Record<string, { name: string; title: string; color: str
 export default function ChatPage() {
   const { id } = useParams<{ id?: string }>();
   const navigate = useNavigate();
-  const { user, logoutMutation } = useAuth();
+  const { user, isLoading, logoutMutation } = useAuth();
   const qc = useQueryClient();
 
   const [messages, setMessages] = useState<Message[]>([]);
@@ -43,17 +43,18 @@ export default function ChatPage() {
   const { data: conversations = [] } = useQuery<Conversation[]>({
     queryKey: ["/api/conversations"],
     queryFn: () => fetch("/api/conversations", { credentials: "include" }).then(r => r.json()),
+    enabled: !!user,
   });
 
   useEffect(() => {
-    if (currentConvId) {
+    if (currentConvId && user) {
       fetch(`/api/conversations/${currentConvId}/messages`, { credentials: "include" })
         .then(r => r.json())
         .then(msgs => setMessages(msgs.map((m: any) => ({ role: m.role, content: m.content, id: m.id }))));
       const conv = conversations.find(c => c.id === currentConvId);
       if (conv) setCurrentRole(conv.role);
     }
-  }, [currentConvId]);
+  }, [currentConvId, user]);
 
   const handleNewChat = () => {
     setCurrentConvId(null);
@@ -86,6 +87,11 @@ export default function ChatPage() {
     setMessages(prev => [...prev, { role: "assistant", content: "" }]);
 
     try {
+      // For guests, send the current conversation history so the AI has context
+      const guestHistory = !user
+        ? messages.map(m => ({ role: m.role, content: m.content }))
+        : undefined;
+
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -95,6 +101,7 @@ export default function ChatPage() {
           message: text,
           role: currentRole,
           attachments: attachments?.map(a => ({ type: a.type, name: a.name, data: a.data, mimeType: a.mimeType })),
+          chatHistory: guestHistory,
         }),
       });
 
@@ -115,7 +122,7 @@ export default function ChatPage() {
           if (!line.startsWith("data: ")) continue;
           try {
             const data = JSON.parse(line.slice(6));
-            if (data.conversationId && !currentConvId) newConvId = data.conversationId;
+            if (data.conversationId && !currentConvId && user) newConvId = data.conversationId;
             if (data.content) {
               full += data.content;
               setMessages(prev => {
@@ -124,16 +131,16 @@ export default function ChatPage() {
                 return updated;
               });
             }
-            if (data.done && data.conversationId) newConvId = data.conversationId;
+            if (data.done && data.conversationId && user) newConvId = data.conversationId;
           } catch {}
         }
       }
 
-      if (newConvId && !currentConvId) {
+      if (newConvId && !currentConvId && user) {
         setCurrentConvId(newConvId);
         navigate(`/chat/${newConvId}`, { replace: true });
       }
-      qc.invalidateQueries({ queryKey: ["/api/conversations"] });
+      if (user) qc.invalidateQueries({ queryKey: ["/api/conversations"] });
     } catch {
       setMessages(prev => {
         const updated = [...prev];
@@ -143,9 +150,13 @@ export default function ChatPage() {
     } finally {
       setIsStreaming(false);
     }
-  }, [currentConvId, currentRole, isStreaming]);
+  }, [currentConvId, currentRole, isStreaming, messages, user]);
 
   const roleMeta = ROLE_META[currentRole] || ROLE_META.general;
+
+  if (isLoading) {
+    return <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100vh", background: "var(--bg)" }}><div className="loader" /></div>;
+  }
 
   return (
     <div style={{ display: "flex", height: "100vh", background: "var(--bg)", overflow: "hidden" }}>
@@ -153,7 +164,7 @@ export default function ChatPage() {
         open={sidebarOpen}
         conversations={conversations}
         currentId={currentConvId}
-        user={user!}
+        user={user ?? null}
         onNew={handleNewChat}
         onSelect={handleSelectConversation}
         onDelete={handleDeleteConversation}
@@ -193,9 +204,15 @@ export default function ChatPage() {
                 Upgrade
               </button>
             )}
-            <div style={{ width: 28, height: 28, borderRadius: "50%", background: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, color: "white" }}>
-              {user?.username?.[0]?.toUpperCase()}
-            </div>
+            {user ? (
+              <div style={{ width: 28, height: 28, borderRadius: "50%", background: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, color: "white" }}>
+                {user.username?.[0]?.toUpperCase()}
+              </div>
+            ) : (
+              <a href="/auth" style={{ padding: "7px 16px", borderRadius: 8, background: "var(--primary)", color: "white", fontWeight: 600, fontSize: 13, textDecoration: "none" }}>
+                Sign in
+              </a>
+            )}
           </div>
         </div>
 
@@ -218,7 +235,7 @@ export default function ChatPage() {
         />
       )}
 
-      {showUpgrade && <UpgradeModal onClose={() => setShowUpgrade(false)} />}
+      {showUpgrade && user && <UpgradeModal onClose={() => setShowUpgrade(false)} />}
     </div>
   );
 }

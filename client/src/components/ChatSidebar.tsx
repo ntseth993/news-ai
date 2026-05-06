@@ -8,7 +8,7 @@ interface Props {
   open: boolean;
   conversations: Conversation[];
   currentId: number | null;
-  user: AuthUser;
+  user: AuthUser | null;
   onNew: () => void;
   onSelect: (c: Conversation) => void;
   onDelete: (id: number) => void;
@@ -50,9 +50,25 @@ export default function ChatSidebar({ open, conversations, currentId, user, onNe
         </button>
       </div>
 
-      {/* Conversations */}
+      {/* Conversations or Guest prompt */}
       <div style={{ flex: 1, overflowY: "auto", padding: "4px 10px" }}>
-        {conversations.length === 0 ? (
+        {!user ? (
+          <div style={{ textAlign: "center", padding: "32px 16px" }}>
+            <div style={{ width: 44, height: 44, borderRadius: "50%", background: "linear-gradient(135deg, rgba(124,92,252,0.2), rgba(34,211,238,0.1))", border: "1px solid rgba(124,92,252,0.3)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 12px" }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7c5cfc" strokeWidth="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+            </div>
+            <p style={{ fontSize: 13, color: "var(--text2)", marginBottom: 4, fontWeight: 500 }}>Chat history</p>
+            <p style={{ fontSize: 12, color: "var(--text3)", marginBottom: 16, lineHeight: 1.5 }}>Sign in to save your conversations and access them anytime.</p>
+            <Link to="/auth"
+              style={{ display: "block", padding: "9px 0", borderRadius: 9, background: "var(--primary)", color: "white", fontWeight: 600, fontSize: 13, textDecoration: "none", textAlign: "center" }}>
+              Sign in
+            </Link>
+            <Link to="/auth?tab=register"
+              style={{ display: "block", marginTop: 8, padding: "9px 0", borderRadius: 9, background: "transparent", border: "1px solid var(--border2)", color: "var(--text2)", fontWeight: 500, fontSize: 13, textDecoration: "none", textAlign: "center" }}>
+              Create account
+            </Link>
+          </div>
+        ) : conversations.length === 0 ? (
           <div style={{ textAlign: "center", color: "var(--text3)", fontSize: 13, padding: "40px 16px" }}>No conversations yet.<br />Start your first chat!</div>
         ) : (
           <>
@@ -88,37 +104,45 @@ export default function ChatSidebar({ open, conversations, currentId, user, onNe
         )}
       </div>
 
-      {/* User footer */}
+      {/* Footer */}
       <div style={{ padding: "12px 10px", borderTop: "1px solid var(--border)" }}>
-        {user.plan === "free" ? (
-          <button onClick={onUpgrade}
-            style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "9px 12px", borderRadius: 9, marginBottom: 6, background: "linear-gradient(135deg, rgba(124,92,252,0.15), rgba(34,211,238,0.1))", border: "1px solid rgba(124,92,252,0.35)", cursor: "pointer", transition: "all 0.2s" }}
-            onMouseEnter={e => { e.currentTarget.style.borderColor = "#7c5cfc"; e.currentTarget.style.background = "linear-gradient(135deg, rgba(124,92,252,0.25), rgba(34,211,238,0.15))"; }}
-            onMouseLeave={e => { e.currentTarget.style.borderColor = "rgba(124,92,252,0.35)"; e.currentTarget.style.background = "linear-gradient(135deg, rgba(124,92,252,0.15), rgba(34,211,238,0.1))"; }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7c5cfc" strokeWidth="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text)", flex: 1, textAlign: "left" }}>Upgrade Plan</span>
-            <span style={{ fontSize: 10, background: "var(--primary)", color: "white", padding: "2px 6px", borderRadius: 4, fontWeight: 700 }}>FREE</span>
-          </button>
+        {user ? (
+          <>
+            {user.plan === "free" ? (
+              <button onClick={onUpgrade}
+                style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "9px 12px", borderRadius: 9, marginBottom: 6, background: "linear-gradient(135deg, rgba(124,92,252,0.15), rgba(34,211,238,0.1))", border: "1px solid rgba(124,92,252,0.35)", cursor: "pointer", transition: "all 0.2s" }}
+                onMouseEnter={e => { e.currentTarget.style.borderColor = "#7c5cfc"; e.currentTarget.style.background = "linear-gradient(135deg, rgba(124,92,252,0.25), rgba(34,211,238,0.15))"; }}
+                onMouseLeave={e => { e.currentTarget.style.borderColor = "rgba(124,92,252,0.35)"; e.currentTarget.style.background = "linear-gradient(135deg, rgba(124,92,252,0.15), rgba(34,211,238,0.1))"; }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7c5cfc" strokeWidth="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text)", flex: 1, textAlign: "left" }}>Upgrade Plan</span>
+                <span style={{ fontSize: 10, background: "var(--primary)", color: "white", padding: "2px 6px", borderRadius: 4, fontWeight: 700 }}>FREE</span>
+              </button>
+            ) : (
+              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", marginBottom: 4 }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <span style={{ fontSize: 13, fontWeight: 600, color: "#10b981" }}>{user.plan?.toUpperCase()} Plan</span>
+              </div>
+            )}
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 10px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <div style={{ width: 28, height: 28, borderRadius: "50%", background: "linear-gradient(135deg,#7c5cfc,#22d3ee)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, color: "white" }}>
+                  {user.username?.[0]?.toUpperCase()}
+                </div>
+                <span style={{ fontSize: 13, fontWeight: 500, color: "var(--text2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 100 }}>{user.username}</span>
+              </div>
+              <button onClick={onLogout} title="Log out"
+                style={{ color: "var(--text3)", padding: 6, borderRadius: 6, transition: "color 0.2s", background: "none", border: "none", cursor: "pointer" }}
+                onMouseEnter={e => (e.currentTarget.style.color = "#ef4444")}
+                onMouseLeave={e => (e.currentTarget.style.color = "var(--text3)")}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              </button>
+            </div>
+          </>
         ) : (
-          <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", marginBottom: 4 }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-            <span style={{ fontSize: 13, fontWeight: 600, color: "#10b981" }}>{user.plan?.toUpperCase()} Plan</span>
+          <div style={{ padding: "4px 6px", fontSize: 12, color: "var(--text3)", textAlign: "center" }}>
+            Chatting as guest · <Link to="/auth" style={{ color: "var(--primary)", textDecoration: "none", fontWeight: 600 }}>Sign in</Link>
           </div>
         )}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 10px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <div style={{ width: 28, height: 28, borderRadius: "50%", background: "linear-gradient(135deg,#7c5cfc,#22d3ee)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, color: "white" }}>
-              {user.username?.[0]?.toUpperCase()}
-            </div>
-            <span style={{ fontSize: 13, fontWeight: 500, color: "var(--text2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 100 }}>{user.username}</span>
-          </div>
-          <button onClick={onLogout} title="Log out"
-            style={{ color: "var(--text3)", padding: 6, borderRadius: 6, transition: "color 0.2s", background: "none", border: "none", cursor: "pointer" }}
-            onMouseEnter={e => (e.currentTarget.style.color = "#ef4444")}
-            onMouseLeave={e => (e.currentTarget.style.color = "var(--text3)")}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-          </button>
-        </div>
       </div>
     </div>
   );
