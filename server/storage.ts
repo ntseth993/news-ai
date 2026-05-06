@@ -73,16 +73,13 @@ export async function getUserPromptsToday(userId: number): Promise<number> {
   const startOfDay = new Date();
   startOfDay.setHours(0, 0, 0, 0);
 
-  const userConvs = await db.select({ id: conversations.id }).from(conversations).where(eq(conversations.userId, userId));
-  if (userConvs.length === 0) return 0;
-
-  const convIds = userConvs.map(c => c.id);
   const [result] = await db
     .select({ total: count() })
     .from(messages)
+    .innerJoin(conversations, eq(messages.conversationId, conversations.id))
     .where(
       and(
-        sql`${messages.conversationId} = ANY(${sql`ARRAY[${sql.join(convIds.map(id => sql`${id}`), sql`, `)}]::int[]`})`,
+        eq(conversations.userId, userId),
         eq(messages.role, "user"),
         gte(messages.createdAt, startOfDay)
       )
