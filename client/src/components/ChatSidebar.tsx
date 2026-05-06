@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import type { Conversation } from "@/pages/ChatPage";
 import { ROLE_META, RoleIcon } from "@/pages/ChatPage";
 import type { AuthUser } from "@/hooks/useAuth";
@@ -19,6 +19,7 @@ interface Props {
 
 export default function ChatSidebar({ open, conversations, currentId, user, onNew, onSelect, onDelete, onToggle, onLogout, onUpgrade }: Props) {
   const [hovered, setHovered] = useState<number | null>(null);
+  const navigate = useNavigate();
 
   if (!open) return null;
 
@@ -122,6 +123,16 @@ export default function ChatSidebar({ open, conversations, currentId, user, onNe
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                 <span style={{ fontSize: 13, fontWeight: 600, color: "#10b981" }}>{user.plan?.toUpperCase()} Plan</span>
               </div>
+            )}
+            {user.isAdmin && (
+              <button onClick={() => navigate("/admin")}
+                style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "9px 12px", borderRadius: 9, marginBottom: 6, background: "linear-gradient(135deg, rgba(245,158,11,0.15), rgba(239,68,68,0.08))", border: "1px solid rgba(245,158,11,0.35)", cursor: "pointer", transition: "all 0.2s" }}
+                onMouseEnter={e => { e.currentTarget.style.borderColor = "#f59e0b"; e.currentTarget.style.background = "linear-gradient(135deg, rgba(245,158,11,0.25), rgba(239,68,68,0.15))"; }}
+                onMouseLeave={e => { e.currentTarget.style.borderColor = "rgba(245,158,11,0.35)"; e.currentTarget.style.background = "linear-gradient(135deg, rgba(245,158,11,0.15), rgba(239,68,68,0.08))"; }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                <span style={{ fontSize: 13, fontWeight: 600, color: "#f59e0b", flex: 1, textAlign: "left" }}>Admin Panel</span>
+                <span style={{ fontSize: 10, background: "#f59e0b", color: "black", padding: "2px 6px", borderRadius: 4, fontWeight: 700 }}>ADMIN</span>
+              </button>
             )}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 10px" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
