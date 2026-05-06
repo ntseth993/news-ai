@@ -180,6 +180,31 @@ apiRouter.post("/chat", async (req: Request, res: Response) => {
   }
 
   // ── Logged-in mode ──────────────────────────────────────────────────────
+  const user = await storage.getUserById(userId);
+  if (!user) {
+    res.write(`data: ${JSON.stringify({ error: "User not found" })}\n\n`);
+    res.end();
+    return;
+  }
+
+  // Enforce image upload restriction
+  const hasImages = attachments?.some((a: ChatAttachment) => a.type === "image");
+  if (hasImages && !user.canUploadImages) {
+    res.write(`data: ${JSON.stringify({ error: "Image uploads are disabled for your account. Contact an admin." })}\n\n`);
+    res.end();
+    return;
+  }
+
+  // Enforce prompt limit (per day)
+  if (user.promptLimit !== -1) {
+    const usedToday = await storage.getUserPromptsToday(userId);
+    if (usedToday >= user.promptLimit) {
+      res.write(`data: ${JSON.stringify({ error: `Daily prompt limit reached (${user.promptLimit} prompts/day). Contact an admin to increase your limit.` })}\n\n`);
+      res.end();
+      return;
+    }
+  }
+
   let convId = conversationId;
   if (!convId) {
     const title = (message || "File upload").slice(0, 60) + ((message?.length || 0) > 60 ? "..." : "");
@@ -187,7 +212,11 @@ apiRouter.post("/chat", async (req: Request, res: Response) => {
     convId = conv.id;
   } else {
     const conv = await storage.getConversation(convId, userId);
-    if (!conv) return res.status(404).json({ error: "Conversation not found" });
+    if (!conv) {
+      res.write(`data: ${JSON.stringify({ error: "Conversation not found" })}\n\n`);
+      res.end();
+      return;
+    }
   }
 
   await storage.addMessage(convId, "user", message || "");
@@ -262,13 +291,59 @@ apiRouter.get("/admin/stats", requireAdmin, async (_req: Request, res: Response)
 apiRouter.get("/admin/users", requireAdmin, async (_req: Request, res: Response) => {
   try {
     const allUsers = await storage.getAllUsers();
-    res.json(allUsers.map(u => ({ id: u.id, username: u.username, email: u.email, plan: u.plan, isAdmin: u.isAdmin, createdAt: u.createdAt })));
+    res.json(allUsers.map(u => ({
+      id: u.id,
+      username: u.username,
+      email: u.email,
+      plan: u.plan,
+      isAdmin: u.isAdmin,
+      promptLimit: u.promptLimit,
+      canUploadImages: u.canUploadImages,
+      createdAt: u.createdAt,
+    })));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Failed to fetch users" });
   }
 });
 
+// Generic user update — plan, isAdmin, promptLimit, canUploadImages
+apiRouter.patch("/admin/users/:id", requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const id = parseInt(req.params.id);
+    const adminId = (req.session as any)?.userId;
+    const { plan, isAdmin, promptLimit, canUploadImages } = req.body;
+
+    const updates: Record<string, any> = {};
+    if (plan !== undefined) {
+      const validPlans = ["free", "pro", "team"];
+      if (!validPlans.includes(plan)) return res.status(400).json({ error: "Invalid plan" });
+      updates.plan = plan;
+    }
+    if (isAdmin !== undefined) {
+      if (id === adminId) return res.status(400).json({ error: "Cannot change your own admin status" });
+      updates.isAdmin = Boolean(isAdmin);
+    }
+    if (promptLimit !== undefined) {
+      const limit = parseInt(promptLimit);
+      if (isNaN(limit) || limit < -1) return res.status(400).json({ error: "Invalid prompt limit. Use -1 for unlimited." });
+      updates.promptLimit = limit;
+    }
+    if (canUploadImages !== undefined) {
+      updates.canUploadImages = Boolean(canUploadImages);
+    }
+
+    if (Object.keys(updates).length === 0) return res.status(400).json({ error: "No valid fields to update" });
+
+    const user = await storage.adminUpdateUser(id, updates);
+    res.json({ ok: true, user });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to update user" });
+  }
+});
+
+// Legacy plan-only patch (keep for backwards compat)
 apiRouter.patch("/admin/users/:id/plan", requireAdmin, async (req: Request, res: Response) => {
   try {
     const id = parseInt(req.params.id);

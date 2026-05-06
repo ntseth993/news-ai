@@ -9,6 +9,8 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
   plan: text("plan").notNull().default("free"),
   isAdmin: boolean("is_admin").notNull().default(false),
+  promptLimit: integer("prompt_limit").default(-1).notNull(), // -1 = unlimited
+  canUploadImages: boolean("can_upload_images").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

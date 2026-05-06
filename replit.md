@@ -40,13 +40,15 @@ client/src/index.css      — Full dark theme, CSS vars, animations
 - OpenAI vision API handles image analysis inline in the chat endpoint
 - Text files decoded from base64 and injected as text content blocks
 - Plan upgrades stored in users.plan DB column; session reflects immediately
+- `promptLimit` (-1 = unlimited) enforced daily per user; `canUploadImages` blocks vision API calls server-side
+- Admin `PATCH /api/admin/users/:id` accepts `plan`, `isAdmin`, `promptLimit`, `canUploadImages` in one call
 
 ## Product
 - `/` Landing page with hero, features, testimonials (AOS animations)
 - `/auth` Login + Register (two-column layout)
 - `/pricing` Three-tier pricing (Free $0 / Pro $12 / Team $39)
 - `/chat` ChatGPT-like interface: sidebar, conversation history, 7 AI personas, file/image upload, streaming responses
-- `/admin` Admin dashboard (admin-only): user list, plan management, delete users, stats overview
+- `/admin` Admin dashboard (admin-only): full user control — plan, prompt limit, image upload toggle, admin toggle, delete
 
 **AI Personas (7)**: Seth (general), Aria (writer), Dev (coder), Morgan (business), Dr. Nova (researcher), Lena (language), Axiom (math)
 

@@ -1,6 +1,6 @@
 import { db } from "./db.js";
 import { users, conversations, messages } from "../shared/schema.js";
-import { eq, desc, count, sql } from "drizzle-orm";
+import { eq, desc, count, sql, and, gte } from "drizzle-orm";
 import type { User, InsertUser, Conversation, Message } from "../shared/schema.js";
 import bcrypt from "bcrypt";
 
@@ -68,6 +68,28 @@ export async function updateUserPlan(id: number, plan: string): Promise<void> {
   await db.update(users).set({ plan }).where(eq(users.id, id));
 }
 
+// Count how many user-role messages a user sent today (across all their conversations)
+export async function getUserPromptsToday(userId: number): Promise<number> {
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+
+  const userConvs = await db.select({ id: conversations.id }).from(conversations).where(eq(conversations.userId, userId));
+  if (userConvs.length === 0) return 0;
+
+  const convIds = userConvs.map(c => c.id);
+  const [result] = await db
+    .select({ total: count() })
+    .from(messages)
+    .where(
+      and(
+        sql`${messages.conversationId} = ANY(${sql`ARRAY[${sql.join(convIds.map(id => sql`${id}`), sql`, `)}]::int[]`})`,
+        eq(messages.role, "user"),
+        gte(messages.createdAt, startOfDay)
+      )
+    );
+  return Number(result?.total ?? 0);
+}
+
 // ─── Admin functions ──────────────────────────────────────────────────────────
 
 export async function getAllUsers(): Promise<User[]> {
@@ -76,6 +98,14 @@ export async function getAllUsers(): Promise<User[]> {
 
 export async function adminUpdateUserPlan(id: number, plan: string): Promise<User | undefined> {
   const [user] = await db.update(users).set({ plan }).where(eq(users.id, id)).returning();
+  return user;
+}
+
+export async function adminUpdateUser(
+  id: number,
+  updates: Partial<{ plan: string; isAdmin: boolean; promptLimit: number; canUploadImages: boolean }>
+): Promise<User | undefined> {
+  const [user] = await db.update(users).set(updates).where(eq(users.id, id)).returning();
   return user;
 }
 
@@ -90,12 +120,14 @@ export async function getAdminStats(): Promise<{
   teamUsers: number;
   totalConversations: number;
   totalMessages: number;
+  adminUsers: number;
 }> {
   const [userStats] = await db.select({
     total: count(),
     free: sql<number>`sum(case when plan = 'free' then 1 else 0 end)`,
     pro: sql<number>`sum(case when plan = 'pro' then 1 else 0 end)`,
     team: sql<number>`sum(case when plan = 'team' then 1 else 0 end)`,
+    admins: sql<number>`sum(case when is_admin = true then 1 else 0 end)`,
   }).from(users);
 
   const [convCount] = await db.select({ total: count() }).from(conversations);
@@ -108,6 +140,7 @@ export async function getAdminStats(): Promise<{
     teamUsers: Number(userStats.team),
     totalConversations: Number(convCount.total),
     totalMessages: Number(msgCount.total),
+    adminUsers: Number(userStats.admins),
   };
 }
 
