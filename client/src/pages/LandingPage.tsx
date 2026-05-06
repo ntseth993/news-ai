@@ -103,7 +103,7 @@ export default function LandingPage() {
           ) : (
             <>
               <Link to="/auth" style={{ color: "var(--text2)", fontSize: 14, fontWeight: 500, padding: "8px 16px" }}>Log in</Link>
-              <Link to="/auth"><button className="btn-primary" style={{ padding: "9px 20px", fontSize: 14 }}>Get Started Free</button></Link>
+              <Link to="/chat"><button className="btn-primary" style={{ padding: "9px 20px", fontSize: 14 }}>Get Started Free</button></Link>
             </>
           )}
         </div>
@@ -129,7 +129,7 @@ export default function LandingPage() {
               Seth AI gives you access to 7 expert AI personas — from a creative writer to a code specialist to a business advisor. Ask anything. Get real answers.
             </p>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }} data-aos data-aos-delay="300">
-              <Link to={user ? "/chat" : "/auth"}>
+              <Link to="/chat">
                 <button className="btn-primary" style={{ fontSize: 15, padding: "13px 28px", borderRadius: 12, boxShadow: "0 0 40px var(--primary-glow)" }}>
                   Start for Free →
                 </button>
@@ -294,7 +294,7 @@ export default function LandingPage() {
           <p style={{ fontSize: 16, color: "var(--text2)", marginBottom: 32, maxWidth: 400, margin: "0 auto 32px" }} data-aos data-aos-delay="100">
             Join thousands of people getting expert answers every day. Free to start, no card needed.
           </p>
-          <Link to={user ? "/chat" : "/auth"} data-aos data-aos-delay="200">
+          <Link to="/chat" data-aos data-aos-delay="200">
             <button className="btn-primary" style={{ fontSize: 16, padding: "15px 36px", borderRadius: 14, boxShadow: "0 0 50px var(--primary-glow)" }}>
               Start for Free →
             </button>
