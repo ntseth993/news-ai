@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import type { Conversation } from "@/pages/ChatPage";
-import { ROLE_META, RoleIcon } from "@/pages/ChatPage";
+import type { Conversation } from "@/lib/roles";
+import { ROLE_META } from "@/lib/roles";
+import { RoleIcon } from "@/components/RoleIcon";
 import type { AuthUser } from "@/hooks/useAuth";
 
 interface Props {

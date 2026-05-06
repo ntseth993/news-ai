@@ -1,4 +1,5 @@
-import { ROLE_META, RoleIcon } from "@/pages/ChatPage";
+import { ROLE_META } from "@/lib/roles";
+import { RoleIcon } from "@/components/RoleIcon";
 
 const ROLES = [
   { key: "general", desc: "Answer any question on any topic" },

@@ -1,6 +1,6 @@
 import { useRef, useEffect, useState, useCallback, type KeyboardEvent } from "react";
-import type { Message } from "@/pages/ChatPage";
-import { RoleIcon } from "@/pages/ChatPage";
+import type { Message } from "@/lib/roles";
+import { RoleIcon } from "@/components/RoleIcon";
 import MessageBubble from "./MessageBubble";
 
 const STARTERS: Record<string, string[]> = {
