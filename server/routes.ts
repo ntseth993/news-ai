@@ -100,16 +100,25 @@ apiRouter.get("/conversations/:id/messages", async (req: Request, res: Response)
 
 // ─── Chat ────────────────────────────────────────────────────────────────────
 
+interface ChatAttachment {
+  type: "image" | "file";
+  name: string;
+  data: string;
+  mimeType: string;
+}
+
 apiRouter.post("/chat", async (req: Request, res: Response) => {
   const userId = (req.session as any)?.userId;
   if (!userId) return res.status(401).json({ error: "Not authenticated" });
 
-  const { conversationId, message, role = "general" } = req.body;
-  if (!message?.trim()) return res.status(400).json({ error: "Message required" });
+  const { conversationId, message, role = "general", attachments } = req.body;
+  if (!message?.trim() && (!attachments || attachments.length === 0)) {
+    return res.status(400).json({ error: "Message or attachment required" });
+  }
 
   let convId = conversationId;
   if (!convId) {
-    const title = message.slice(0, 60) + (message.length > 60 ? "..." : "");
+    const title = (message || "File upload").slice(0, 60) + ((message?.length || 0) > 60 ? "..." : "");
     const conv = await storage.createConversation(userId, title, role);
     convId = conv.id;
   } else {
@@ -117,7 +126,7 @@ apiRouter.post("/chat", async (req: Request, res: Response) => {
     if (!conv) return res.status(404).json({ error: "Conversation not found" });
   }
 
-  await storage.addMessage(convId, "user", message);
+  await storage.addMessage(convId, "user", message || "");
 
   const history = await storage.getMessages(convId);
   const chatHistory = history.slice(0, -1).map((m) => ({
@@ -133,9 +142,59 @@ apiRouter.post("/chat", async (req: Request, res: Response) => {
   res.write(`data: ${JSON.stringify({ conversationId: convId })}\n\n`);
 
   try {
+    // Build user message content — support vision and file attachments
+    type ContentPart =
+      | { type: "text"; text: string }
+      | { type: "image_url"; image_url: { url: string } };
+
+    let userContent: string | ContentPart[];
+
+    if (attachments && attachments.length > 0) {
+      const parts: ContentPart[] = [];
+
+      // Add text part if provided
+      if (message?.trim()) {
+        parts.push({ type: "text", text: message });
+      }
+
+      for (const att of attachments as ChatAttachment[]) {
+        if (att.type === "image") {
+          parts.push({
+            type: "image_url",
+            image_url: { url: `data:${att.mimeType};base64,${att.data}` },
+          });
+        } else {
+          // For text-based files, decode and include as text
+          try {
+            const decoded = Buffer.from(att.data, "base64").toString("utf-8");
+            const truncated = decoded.length > 50000 ? decoded.slice(0, 50000) + "\n...[truncated]" : decoded;
+            parts.push({
+              type: "text",
+              text: `\n\n--- File: ${att.name} ---\n${truncated}\n--- End of file ---`,
+            });
+          } catch {
+            parts.push({ type: "text", text: `[Unable to read file: ${att.name}]` });
+          }
+        }
+      }
+
+      // If only images with no text, add a default prompt
+      if (!message?.trim()) {
+        parts.unshift({ type: "text", text: "Please analyze the attached content." });
+      }
+
+      userContent = parts;
+    } else {
+      userContent = message;
+    }
+
     const stream = await openai.chat.completions.create({
       model: "gpt-5.4",
-      messages: [{ role: "system", content: systemPrompt }, ...chatHistory, { role: "user", content: message }],
+      messages: [
+        { role: "system", content: systemPrompt },
+        ...chatHistory,
+        { role: "user", content: userContent as any },
+      ],
       stream: true,
       max_completion_tokens: 8192,
     });
@@ -151,7 +210,7 @@ apiRouter.post("/chat", async (req: Request, res: Response) => {
 
     await storage.addMessage(convId, "assistant", full);
     if (chatHistory.length === 0) {
-      const title = message.slice(0, 60) + (message.length > 60 ? "..." : "");
+      const title = (message || "File analysis").slice(0, 60);
       await storage.updateConversationTitle(convId, title);
     }
     res.write(`data: ${JSON.stringify({ done: true, conversationId: convId })}\n\n`);
@@ -167,11 +226,26 @@ apiRouter.get("/roles", (_req: Request, res: Response) => {
   res.json(ROLE_NAMES);
 });
 
-// ─── Payment (mock) ──────────────────────────────────────────────────────────
+// ─── Payment ─────────────────────────────────────────────────────────────────
 
 apiRouter.post("/upgrade", async (req: Request, res: Response) => {
   const userId = (req.session as any)?.userId;
   if (!userId) return res.status(401).json({ error: "Not authenticated" });
-  // In production: integrate Stripe here
-  res.json({ ok: true, message: "Payment integration ready — connect Stripe to activate." });
+
+  const { plan } = req.body;
+  const validPlans = ["pro", "team"];
+  if (!plan || !validPlans.includes(plan)) {
+    return res.status(400).json({ error: "Invalid plan selected" });
+  }
+
+  try {
+    await storage.updateUserPlan(userId, plan);
+    const user = await storage.getUserById(userId);
+    // Update session so /api/user returns new plan immediately
+    (req.session as any).plan = plan;
+    res.json({ ok: true, plan, user: { id: user!.id, username: user!.username, email: user!.email, plan: user!.plan } });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to upgrade plan" });
+  }
 });

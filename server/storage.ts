@@ -63,3 +63,7 @@ export async function addMessage(conversationId: number, role: string, content: 
   const [msg] = await db.insert(messages).values({ conversationId, role, content }).returning();
   return msg;
 }
+
+export async function updateUserPlan(id: number, plan: string): Promise<void> {
+  await db.update(users).set({ plan }).where(eq(users.id, id));
+}

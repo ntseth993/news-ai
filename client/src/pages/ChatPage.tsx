@@ -4,9 +4,16 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import ChatSidebar from "@/components/ChatSidebar";
 import ChatArea from "@/components/ChatArea";
+import type { Attachment } from "@/components/ChatArea";
 import RolePickerModal from "@/components/RolePickerModal";
+import UpgradeModal from "@/components/UpgradeModal";
 
-export interface Message { role: "user" | "assistant"; content: string; id?: number; }
+export interface Message {
+  role: "user" | "assistant";
+  content: string;
+  id?: number;
+  attachments?: Attachment[];
+}
 export interface Conversation { id: number; title: string; role: string; updatedAt: string; }
 
 export const ROLE_META: Record<string, { name: string; title: string; color: string; icon: string }> = {
@@ -31,6 +38,7 @@ export default function ChatPage() {
   const [isStreaming, setIsStreaming] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [showRolePicker, setShowRolePicker] = useState(false);
+  const [showUpgrade, setShowUpgrade] = useState(false);
 
   const { data: conversations = [] } = useQuery<Conversation[]>({
     queryKey: ["/api/conversations"],
@@ -70,9 +78,9 @@ export default function ChatPage() {
     }
   };
 
-  const handleSend = useCallback(async (text: string) => {
-    if (!text.trim() || isStreaming) return;
-    const userMsg: Message = { role: "user", content: text };
+  const handleSend = useCallback(async (text: string, attachments?: Attachment[]) => {
+    if ((!text.trim() && (!attachments || attachments.length === 0)) || isStreaming) return;
+    const userMsg: Message = { role: "user", content: text, attachments };
     setMessages(prev => [...prev, userMsg]);
     setIsStreaming(true);
     setMessages(prev => [...prev, { role: "assistant", content: "" }]);
@@ -82,7 +90,12 @@ export default function ChatPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ conversationId: currentConvId, message: text, role: currentRole }),
+        body: JSON.stringify({
+          conversationId: currentConvId,
+          message: text,
+          role: currentRole,
+          attachments: attachments?.map(a => ({ type: a.type, name: a.name, data: a.data, mimeType: a.mimeType })),
+        }),
       });
 
       if (!res.body) throw new Error("No body");
@@ -146,6 +159,7 @@ export default function ChatPage() {
         onDelete={handleDeleteConversation}
         onToggle={() => setSidebarOpen(o => !o)}
         onLogout={() => logoutMutation.mutate()}
+        onUpgrade={() => setShowUpgrade(true)}
       />
 
       <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
@@ -161,8 +175,8 @@ export default function ChatPage() {
             )}
             <button onClick={() => setShowRolePicker(true)}
               style={{ display: "flex", alignItems: "center", gap: 10, background: "var(--bg3)", border: `1px solid var(--border2)`, borderRadius: 10, padding: "7px 14px", transition: "all 0.2s", cursor: "pointer" }}
-              onMouseEnter={e => { (e.currentTarget.style.borderColor) = roleMeta.color; }}
-              onMouseLeave={e => { (e.currentTarget.style.borderColor) = "var(--border2)"; }}>
+              onMouseEnter={e => { e.currentTarget.style.borderColor = roleMeta.color; }}
+              onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--border2)"; }}>
               <RoleIcon icon={roleMeta.icon} color={roleMeta.color} size={18} />
               <div>
                 <div style={{ fontSize: 11, color: "var(--text3)", lineHeight: 1 }}>Talking to</div>
@@ -171,7 +185,14 @@ export default function ChatPage() {
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color: "var(--text3)", marginLeft: 4 }}><polyline points="6 9 12 15 18 9"/></svg>
             </button>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            {user?.plan === "free" && (
+              <button onClick={() => setShowUpgrade(true)}
+                style={{ display: "flex", alignItems: "center", gap: 6, padding: "7px 14px", borderRadius: 8, background: "linear-gradient(135deg,#7c5cfc,#22d3ee)", color: "white", fontWeight: 600, fontSize: 13, cursor: "pointer", border: "none" }}>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                Upgrade
+              </button>
+            )}
             <div style={{ width: 28, height: 28, borderRadius: "50%", background: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, color: "white" }}>
               {user?.username?.[0]?.toUpperCase()}
             </div>
@@ -196,6 +217,8 @@ export default function ChatPage() {
           onClose={() => setShowRolePicker(false)}
         />
       )}
+
+      {showUpgrade && <UpgradeModal onClose={() => setShowUpgrade(false)} />}
     </div>
   );
 }

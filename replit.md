@@ -1,69 +1,64 @@
 # StudioAI — TV Professional's AI Chat App
 
-## Overview
-A full ChatGPT-like AI web application built for TV studio professionals. Features a beautiful dark UI, real AI responses via OpenAI GPT-5.4, session-based auth, PostgreSQL persistence, and 7 specialized AI personas.
-
-## Architecture
-
-**Frontend**: React + Vite (port 5000)
-**Backend**: Express.js (port 3001, proxied via Vite)
-**Database**: PostgreSQL via Drizzle ORM
-**AI**: OpenAI GPT-5.4 via Replit AI Integrations (streaming)
-**Auth**: Session-based (connect-pg-simple)
-
-## Pages
-- `/` — Landing page with AOS scroll animations, hero, features, testimonials
-- `/auth` — Login + Register (two-column layout)
-- `/pricing` — Three-tier pricing (Free $0 / Pro $12 / Studio $39)
-- `/chat` — ChatGPT-like interface with sidebar, conversation history, role switching
-
-## AI Personas (7)
-| Key | Name | Role |
-|-----|------|------|
-| general | StudioAI | General AI Assistant |
-| director | Alex Chen | TV Director |
-| camera_operator | Jamie Rivera | Camera Operator |
-| news_anchor | Morgan Taylor | News Anchor |
-| producer | Sam Williams | Executive Producer |
-| script_writer | Casey O'Brien | Script Writer |
-| sound_engineer | Drew Patel | Sound Engineer |
-
-## Database Schema
-- `users` — id, username, email, password (bcrypt), plan, createdAt
-- `conversations` — id, userId, title, role, createdAt, updatedAt
-- `messages` — id, conversationId, role, content, createdAt
-- `session` — auto-created by connect-pg-simple
-
-## Key Files
-```
-shared/schema.ts          — Drizzle schema + Zod types
-server/index.ts           — Express app setup + sessions
-server/db.ts              — Drizzle DB connection
-server/storage.ts         — DB operations (users, conversations, messages)
-server/routes.ts          — Auth + chat + conversation API routes
-server/roles.ts           — 7 AI persona prompts + metadata
-client/src/App.tsx        — React Router with ProtectedRoute
-client/src/pages/         — LandingPage, AuthPage, PricingPage, ChatPage
-client/src/components/    — ChatSidebar, ChatArea, MessageBubble, RolePickerModal
-client/src/hooks/useAuth.ts — Auth hook with React Query
-client/src/lib/queryClient.ts — QueryClient + apiRequest helper
-client/src/index.css      — Full dark theme with CSS vars, prose, animations
-```
-
-## Environment Variables
-- `DATABASE_URL` — PostgreSQL connection string (auto-set by Replit DB)
-- `AI_INTEGRATIONS_OPENAI_API_KEY` — OpenAI key (auto-set by Replit AI Integration)
-- `AI_INTEGRATIONS_OPENAI_BASE_URL` — OpenAI base URL (auto-set)
-- `SESSION_SECRET` — Session signing secret (optional, has fallback)
-
-## Scripts
+## Run & Operate
 ```bash
-npm run dev       # Start both server + vite concurrently
+npm run dev       # Start server (3001) + vite (5000) concurrently
 npm run db:push   # Push schema changes to PostgreSQL
 ```
+Required env vars (auto-set by Replit integrations):
+- `DATABASE_URL` — PostgreSQL
+- `AI_INTEGRATIONS_OPENAI_API_KEY` — OpenAI key via Replit AI integration
+- `AI_INTEGRATIONS_OPENAI_BASE_URL` — OpenAI base URL via Replit AI integration
+- `SESSION_SECRET` — optional, has fallback
 
-## Chat Streaming
-The `/api/chat` endpoint uses Server-Sent Events (SSE) for real-time streaming. The frontend reads the stream and updates the message in place as tokens arrive.
+## Stack
+- **Frontend**: React 19 + Vite 8, port 5000
+- **Backend**: Express 5, port 3001 (proxied via Vite)
+- **Database**: PostgreSQL via Drizzle ORM
+- **AI**: OpenAI gpt-5.4 via Replit AI Integrations (streaming SSE)
+- **Auth**: Session-based (express-session + connect-pg-simple)
 
-## Payments
-The pricing page is UI-only. `/api/upgrade` endpoint is a placeholder ready for Stripe integration (requires paid Replit plan for Stripe connector).
+## Where things live
+```
+shared/schema.ts          — Drizzle schema + Zod types
+server/index.ts           — Express app, sessions
+server/db.ts              — Drizzle DB connection
+server/storage.ts         — DB operations (users, conversations, messages)
+server/routes.ts          — Auth + chat + conversation + payment API routes
+server/roles.ts           — 7 AI persona prompts + metadata
+client/src/App.tsx        — React Router + ProtectedRoute
+client/src/pages/         — LandingPage, AuthPage, PricingPage, ChatPage
+client/src/components/    — ChatSidebar, ChatArea, MessageBubble, RolePickerModal, UpgradeModal
+client/src/hooks/useAuth.ts
+client/src/lib/queryClient.ts
+client/src/index.css      — Full dark theme, CSS vars, animations
+```
+
+## Architecture decisions
+- SSE streaming for real-time AI token delivery (not WebSockets)
+- Base64 file encoding in JSON body for image/file uploads (simpler than multipart for SPA)
+- OpenAI vision API handles image analysis inline in the chat endpoint
+- Text files decoded from base64 and injected as text content blocks
+- Plan upgrades stored in users.plan DB column; session reflects immediately
+
+## Product
+- `/` Landing page with hero, features, testimonials (AOS animations)
+- `/auth` Login + Register (two-column layout)
+- `/pricing` Three-tier pricing (Free $0 / Pro $12 / Team $39)
+- `/chat` ChatGPT-like interface: sidebar, conversation history, 7 AI personas, file/image upload, streaming responses
+
+**AI Personas (7)**: Seth (general), Aria (writer), Dev (coder), Morgan (business), Dr. Nova (researcher), Lena (language), Axiom (math)
+
+**File upload**: "+" button opens menu → Add photos (vision AI analysis) / Add files (text extraction + AI). Images previewed in chat, files shown as attachments.
+
+**Payment**: Upgrade modal with plan picker (Pro $12/Team $39) → payment form → upgrades user plan in DB via POST /api/upgrade. Ready for Stripe when needed.
+
+## User preferences
+- Dark TV-studio aesthetic, rich purple/cyan gradients
+- ChatGPT-like UX patterns
+
+## Gotchas
+- Server runs on 0.0.0.0:3001 (not 127.0.0.1) so Replit proxy can reach it
+- gpt-5.4 does NOT support `temperature` or `max_tokens` — use `max_completion_tokens`
+- File uploads must stay under 20MB (enforced on client)
+- Stripe connector requires a paid Replit plan to activate real payment processing

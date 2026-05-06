@@ -188,3 +188,7 @@ input, textarea { font-family: inherit; }
 .prose table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
 .prose th, .prose td { text-align: left; padding: 8px 12px; border: 1px solid var(--border2); }
 .prose th { background: var(--bg4); font-weight: 600; }
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
