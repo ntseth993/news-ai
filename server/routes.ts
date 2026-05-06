@@ -46,7 +46,7 @@ apiRouter.post("/login", async (req: Request, res: Response) => {
     if (!valid) return res.status(401).json({ error: "Invalid credentials" });
 
     (req.session as any).userId = user.id;
-    res.json({ id: user.id, username: user.username, email: user.email, plan: user.plan });
+    res.json({ id: user.id, username: user.username, email: user.email, plan: user.plan, isAdmin: user.isAdmin });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Login failed" });
@@ -62,7 +62,7 @@ apiRouter.get("/user", async (req: Request, res: Response) => {
   if (!userId) return res.status(401).json({ error: "Not authenticated" });
   const user = await storage.getUserById(userId);
   if (!user) return res.status(401).json({ error: "User not found" });
-  res.json({ id: user.id, username: user.username, email: user.email, plan: user.plan });
+  res.json({ id: user.id, username: user.username, email: user.email, plan: user.plan, isAdmin: user.isAdmin });
 });
 
 // ─── Conversations ───────────────────────────────────────────────────────────
@@ -224,6 +224,63 @@ apiRouter.post("/chat", async (req: Request, res: Response) => {
 
 apiRouter.get("/roles", (_req: Request, res: Response) => {
   res.json(ROLE_NAMES);
+});
+
+// ─── Admin ────────────────────────────────────────────────────────────────────
+
+async function requireAdmin(req: Request, res: Response, next: Function) {
+  const userId = (req.session as any)?.userId;
+  if (!userId) return res.status(401).json({ error: "Not authenticated" });
+  const user = await storage.getUserById(userId);
+  if (!user?.isAdmin) return res.status(403).json({ error: "Admin access required" });
+  next();
+}
+
+apiRouter.get("/admin/stats", requireAdmin, async (_req: Request, res: Response) => {
+  try {
+    const stats = await storage.getAdminStats();
+    res.json(stats);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to fetch stats" });
+  }
+});
+
+apiRouter.get("/admin/users", requireAdmin, async (_req: Request, res: Response) => {
+  try {
+    const allUsers = await storage.getAllUsers();
+    res.json(allUsers.map(u => ({ id: u.id, username: u.username, email: u.email, plan: u.plan, isAdmin: u.isAdmin, createdAt: u.createdAt })));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to fetch users" });
+  }
+});
+
+apiRouter.patch("/admin/users/:id/plan", requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { plan } = req.body;
+    const validPlans = ["free", "pro", "team"];
+    if (!plan || !validPlans.includes(plan)) return res.status(400).json({ error: "Invalid plan" });
+    const user = await storage.adminUpdateUserPlan(id, plan);
+    res.json({ ok: true, user });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to update plan" });
+  }
+});
+
+apiRouter.delete("/admin/users/:id", requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const id = parseInt(req.params.id);
+    const adminId = (req.session as any)?.userId;
+    if (id === adminId) return res.status(400).json({ error: "Cannot delete your own account" });
+    await storage.adminDeleteUser(id);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to delete user" });
+  }
 });
 
 // ─── Payment ─────────────────────────────────────────────────────────────────

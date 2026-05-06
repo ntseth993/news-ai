@@ -4,6 +4,7 @@ import cors from "cors";
 import ConnectPgSimple from "connect-pg-simple";
 import { pool } from "./db.js";
 import { apiRouter } from "./routes.js";
+import { ensureAdminUser } from "./storage.js";
 
 process.on("uncaughtException", (err) => {
   console.error("Uncaught Exception:", err);
@@ -35,6 +36,7 @@ app.use(
 
 app.use("/api", apiRouter);
 
-app.listen(PORT, "0.0.0.0", () => {
+app.listen(PORT, "0.0.0.0", async () => {
   console.log(`Server running on http://0.0.0.0:${PORT}`);
+  await ensureAdminUser();
 });

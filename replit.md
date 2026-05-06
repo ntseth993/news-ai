@@ -46,6 +46,7 @@ client/src/index.css      — Full dark theme, CSS vars, animations
 - `/auth` Login + Register (two-column layout)
 - `/pricing` Three-tier pricing (Free $0 / Pro $12 / Team $39)
 - `/chat` ChatGPT-like interface: sidebar, conversation history, 7 AI personas, file/image upload, streaming responses
+- `/admin` Admin dashboard (admin-only): user list, plan management, delete users, stats overview
 
 **AI Personas (7)**: Seth (general), Aria (writer), Dev (coder), Morgan (business), Dr. Nova (researcher), Lena (language), Axiom (math)
 
@@ -58,6 +59,8 @@ client/src/index.css      — Full dark theme, CSS vars, animations
 - ChatGPT-like UX patterns
 
 ## Gotchas
+- Admin user (seth@gmail.com / 1234seth) is auto-seeded on every server startup via `ensureAdminUser()` in storage.ts
+- `/admin` route is guarded by `AdminRoute` in App.tsx; non-admins are redirected to /chat
 - Server runs on 0.0.0.0:3001 (not 127.0.0.1) so Replit proxy can reach it
 - gpt-5.4 does NOT support `temperature` or `max_tokens` — use `max_completion_tokens`
 - File uploads must stay under 20MB (enforced on client)

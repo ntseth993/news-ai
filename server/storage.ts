@@ -1,6 +1,6 @@
 import { db } from "./db.js";
 import { users, conversations, messages } from "../shared/schema.js";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, count, sql } from "drizzle-orm";
 import type { User, InsertUser, Conversation, Message } from "../shared/schema.js";
 import bcrypt from "bcrypt";
 
@@ -66,4 +66,67 @@ export async function addMessage(conversationId: number, role: string, content: 
 
 export async function updateUserPlan(id: number, plan: string): Promise<void> {
   await db.update(users).set({ plan }).where(eq(users.id, id));
+}
+
+// ─── Admin functions ──────────────────────────────────────────────────────────
+
+export async function getAllUsers(): Promise<User[]> {
+  return db.select().from(users).orderBy(desc(users.createdAt));
+}
+
+export async function adminUpdateUserPlan(id: number, plan: string): Promise<User | undefined> {
+  const [user] = await db.update(users).set({ plan }).where(eq(users.id, id)).returning();
+  return user;
+}
+
+export async function adminDeleteUser(id: number): Promise<void> {
+  await db.delete(users).where(eq(users.id, id));
+}
+
+export async function getAdminStats(): Promise<{
+  totalUsers: number;
+  freeUsers: number;
+  proUsers: number;
+  teamUsers: number;
+  totalConversations: number;
+  totalMessages: number;
+}> {
+  const [userStats] = await db.select({
+    total: count(),
+    free: sql<number>`sum(case when plan = 'free' then 1 else 0 end)`,
+    pro: sql<number>`sum(case when plan = 'pro' then 1 else 0 end)`,
+    team: sql<number>`sum(case when plan = 'team' then 1 else 0 end)`,
+  }).from(users);
+
+  const [convCount] = await db.select({ total: count() }).from(conversations);
+  const [msgCount] = await db.select({ total: count() }).from(messages);
+
+  return {
+    totalUsers: Number(userStats.total),
+    freeUsers: Number(userStats.free),
+    proUsers: Number(userStats.pro),
+    teamUsers: Number(userStats.team),
+    totalConversations: Number(convCount.total),
+    totalMessages: Number(msgCount.total),
+  };
+}
+
+export async function ensureAdminUser(): Promise<void> {
+  const existing = await getUserByEmail("seth@gmail.com");
+  if (existing) {
+    if (!existing.isAdmin) {
+      await db.update(users).set({ isAdmin: true }).where(eq(users.id, existing.id));
+      console.log("Admin flag set for seth@gmail.com");
+    }
+    return;
+  }
+  const hashed = await bcrypt.hash("1234seth", 12);
+  await db.insert(users).values({
+    username: "seth_admin",
+    email: "seth@gmail.com",
+    password: hashed,
+    plan: "team",
+    isAdmin: true,
+  });
+  console.log("Admin user created: seth@gmail.com");
 }

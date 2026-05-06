@@ -6,6 +6,7 @@ export interface AuthUser {
   username: string;
   email: string;
   plan: string;
+  isAdmin: boolean;
 }
 
 export function useAuth() {
