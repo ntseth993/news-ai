@@ -42,3 +42,8 @@ externalPort = 80
 [postMerge]
 path = "scripts/post-merge.sh"
 timeoutMs = 120000
+
+[deployment]
+deploymentTarget = "autoscale"
+run = ["node", "--loader", "tsx/esm", "server/index.ts"]
+build = ["npm", "run", "build"]

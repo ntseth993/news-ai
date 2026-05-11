@@ -2,6 +2,8 @@ import express from "express";
 import session from "express-session";
 import cors from "cors";
 import ConnectPgSimple from "connect-pg-simple";
+import path from "path";
+import { fileURLToPath } from "url";
 import { pool } from "./db.js";
 import { apiRouter } from "./routes.js";
 import { ensureAdminUser } from "./storage.js";
@@ -13,8 +15,11 @@ process.on("unhandledRejection", (reason) => {
   console.error("Unhandled Rejection:", reason);
 });
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const isProd = process.env.NODE_ENV === "production";
+
 const app = express();
-const PORT = 3001;
+const PORT = isProd ? 5000 : 3001;
 const PgSession = ConnectPgSimple(session);
 
 app.use(cors({ origin: true, credentials: true }));
@@ -27,7 +32,7 @@ app.use(
     resave: false,
     saveUninitialized: false,
     cookie: {
-      secure: false,
+      secure: isProd,
       httpOnly: true,
       maxAge: 7 * 24 * 60 * 60 * 1000,
     },
@@ -35,6 +40,14 @@ app.use(
 );
 
 app.use("/api", apiRouter);
+
+if (isProd) {
+  const distPath = path.resolve(__dirname, "../dist");
+  app.use(express.static(distPath));
+  app.get("*", (_req, res) => {
+    res.sendFile(path.join(distPath, "index.html"));
+  });
+}
 
 app.listen(PORT, "0.0.0.0", async () => {
   console.log(`Server running on http://0.0.0.0:${PORT}`);
