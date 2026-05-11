@@ -1,0 +1,120 @@
+2026-05-11 08:27:14.14
+f1823f37
+User
+node:internal/modules/run_main:123
+2026-05-11 08:27:14.14
+f1823f37
+User
+triggerUncaughtException(
+2026-05-11 08:27:14.14
+f1823f37
+User
+^
+2026-05-11 08:27:14.15
+f1823f37
+User
+at Hooks.addCustomLoader (node:internal/modules/esm/hooks:206:24)
+2026-05-11 08:27:14.15
+f1823f37
+User
+The --loader flag was deprecated in Node v20.6.0 and v18.19.0
+2026-05-11 08:27:14.15
+f1823f37
+User
+at initialize (file:///home/runner/workspace/node_modules/tsx/dist/esm/index.mjs:1:985)
+2026-05-11 08:27:14.15
+f1823f37
+User
+Error: tsx must be loaded with --import instead of --loader
+2026-05-11 08:27:14.46
+f1823f37
+User
+^
+2026-05-11 08:27:14.46
+f1823f37
+User
+node:internal/modules/run_main:123
+2026-05-11 08:27:14.46
+f1823f37
+User
+triggerUncaughtException(
+2026-05-11 08:27:14.47
+f1823f37
+User
+Error: tsx must be loaded with --import instead of --loader
+2026-05-11 08:27:14.47
+f1823f37
+User
+at async initializeHooks (node:internal/modules/esm/utils:324:5)
+2026-05-11 08:27:14.47
+f1823f37
+User
+at async customizedModuleWorker (node:internal/modules/esm/worker:104:24)
+2026-05-11 08:27:14.47
+f1823f37
+User
+at Hooks.register (node:internal/modules/esm/hooks:172:16)
+2026-05-11 08:27:14.47
+f1823f37
+User
+at initialize (file:///home/runner/workspace/node_modules/tsx/dist/esm/index.mjs:1:985)
+2026-05-11 08:27:14.47
+f1823f37
+User
+at Hooks.addCustomLoader (node:internal/modules/esm/hooks:206:24)
+2026-05-11 08:27:14.47
+f1823f37
+User
+The --loader flag was deprecated in Node v20.6.0 and v18.19.0
+2026-05-11 08:27:24.85
+f1823f37
+User
+node:internal/modules/run_main:123
+2026-05-11 08:27:24.85
+f1823f37
+User
+^
+2026-05-11 08:27:24.85
+f1823f37
+User
+triggerUncaughtException(
+2026-05-11 08:27:24.85
+f1823f37
+User
+Error: tsx must be loaded with --import instead of --loader
+2026-05-11 08:27:24.85
+f1823f37
+User
+at async customizedModuleWorker (node:internal/modules/esm/worker:104:24)
+2026-05-11 08:27:24.85
+f1823f37
+User
+at initialize (file:///home/runner/workspace/node_modules/tsx/dist/esm/index.mjs:1:985)
+2026-05-11 08:27:24.85
+f1823f37
+User
+at async initializeHooks (node:internal/modules/esm/utils:324:5)
+2026-05-11 08:27:24.85
+f1823f37
+User
+Node.js v20.20.0
+2026-05-11 08:27:24.85
+f1823f37
+User
+at Hooks.register (node:internal/modules/esm/hooks:172:16)
+2026-05-11 08:27:24.85
+f1823f37
+User
+at Hooks.addCustomLoader (node:internal/modules/esm/hooks:206:24)
+2026-05-11 08:27:24.85
+f1823f37
+User
+The --loader flag was deprecated in Node v20.6.0 and v18.19.0
+2026-05-11 08:27:24.87
+f1823f37
+System
+command finished with error [node --loader tsx/esm server/index.ts]: exit status 1
+2026-05-11 08:27:26.64
+f1823f37
+System
+crash loop detected
