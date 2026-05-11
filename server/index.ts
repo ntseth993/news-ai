@@ -19,7 +19,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const isProd = process.env.NODE_ENV === "production";
 
 const app = express();
-const PORT = isProd ? 5000 : 3001;
+const PORT = parseInt(process.env.PORT || "") || (isProd ? 5000 : 3001);
 const PgSession = ConnectPgSimple(session);
 
 app.use(cors({ origin: true, credentials: true }));
